@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  market-backend:
+    build: ./backend
+    container_name: market-watch-backend
+    ports:
+      - "8001:8000"
+    env_file: .env
+    restart: unless-stopped
+    networks:
+      - market-network
+
+  market-frontend:
+    build: ./frontend
+    container_name: market-watch-frontend
+    ports:
+      - "3001:3000"
+    depends_on:
+      - market-backend
+    restart: unless-stopped
+    networks:
+      - market-network
+
+networks:
+  market-network:
+    driver: bridge
