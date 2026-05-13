@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Asset, RangeOption, IntervalOption, IndicatorToggle } from '../types/market';
 
 interface AppState {
@@ -31,77 +32,65 @@ interface AppState {
   setError: (error: string | null) => void;
 }
 
-// Load watchlist from localStorage
-function loadWatchlist(): Asset[] {
+function loadStoredValue<T>(key: string, fallback: T): T {
   try {
-    const saved = localStorage.getItem('market-watch-watchlist');
-    return saved ? JSON.parse(saved) : [];
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-function saveWatchlist(watchlist: Asset[]) {
-  localStorage.setItem('market-watch-watchlist', JSON.stringify(watchlist));
-}
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      selectedAsset: loadStoredValue<Asset | null>('market-watch-last-asset', null),
+      setSelectedAsset: (asset) => set({ selectedAsset: asset, error: null }),
 
-// Load last selected asset
-function loadLastAsset(): Asset | null {
-  try {
-    const saved = localStorage.getItem('market-watch-last-asset');
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
-}
+      watchlist: loadStoredValue<Asset[]>('market-watch-watchlist', []),
+      addToWatchlist: (asset) => {
+        const current = get().watchlist;
+        if (current.some((a) => a.symbol === asset.symbol)) return;
+        const updated = [...current, asset];
+        set({ watchlist: updated });
+      },
+      removeFromWatchlist: (symbol) => {
+        const updated = get().watchlist.filter((a) => a.symbol !== symbol);
+        set({ watchlist: updated });
+      },
+      isInWatchlist: (symbol) => get().watchlist.some((a) => a.symbol === symbol),
 
-function saveLastAsset(asset: Asset) {
-  localStorage.setItem('market-watch-last-asset', JSON.stringify(asset));
-}
+      range: '6mo',
+      interval: '1d',
+      activeIndicators: new Set<IndicatorToggle>(['ma']),
+      setRange: (range) => set({ range }),
+      setInterval: (interval) => set({ interval }),
+      toggleIndicator: (indicator) => {
+        const current = get().activeIndicators;
+        const next = new Set(current);
+        if (next.has(indicator)) {
+          next.delete(indicator);
+        } else {
+          next.add(indicator);
+        }
+        set({ activeIndicators: next });
+      },
 
-export const useAppStore = create<AppState>((set, get) => ({
-  selectedAsset: loadLastAsset(),
-  setSelectedAsset: (asset) => {
-    saveLastAsset(asset);
-    set({ selectedAsset: asset, error: null });
-  },
+      activeCategory: null,
+      setActiveCategory: (category) => set({ activeCategory: category }),
 
-  watchlist: loadWatchlist(),
-  addToWatchlist: (asset) => {
-    const current = get().watchlist;
-    if (current.some((a) => a.symbol === asset.symbol)) return;
-    const updated = [...current, asset];
-    saveWatchlist(updated);
-    set({ watchlist: updated });
-  },
-  removeFromWatchlist: (symbol) => {
-    const updated = get().watchlist.filter((a) => a.symbol !== symbol);
-    saveWatchlist(updated);
-    set({ watchlist: updated });
-  },
-  isInWatchlist: (symbol) => get().watchlist.some((a) => a.symbol === symbol),
-
-  range: '6mo',
-  interval: '1d',
-  activeIndicators: new Set<IndicatorToggle>(['ma']),
-  setRange: (range) => set({ range }),
-  setInterval: (interval) => set({ interval }),
-  toggleIndicator: (indicator) => {
-    const current = get().activeIndicators;
-    const next = new Set(current);
-    if (next.has(indicator)) {
-      next.delete(indicator);
-    } else {
-      next.add(indicator);
-    }
-    set({ activeIndicators: next });
-  },
-
-  activeCategory: null,
-  setActiveCategory: (category) => set({ activeCategory: category }),
-
-  isLoading: false,
-  error: null,
-  setLoading: (loading) => set({ isLoading: loading }),
-  setError: (error) => set({ error }),
-}));
+      isLoading: false,
+      error: null,
+      setLoading: (loading) => set({ isLoading: loading }),
+      setError: (error) => set({ error }),
+    }),
+    {
+      name: 'market-watch-store',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        selectedAsset: state.selectedAsset,
+        watchlist: state.watchlist,
+      }),
+    },
+  ),
+);

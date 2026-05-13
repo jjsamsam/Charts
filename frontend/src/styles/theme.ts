@@ -22,7 +22,8 @@ export const theme = {
   // Moving Averages
   ma5: '#ffd43b',
   ma20: '#ff922b',
-  ma60: '#cc5de8',
+  ma60: '#339af0',
+  ma120: '#ff6b6b',
 
   // Ichimoku
   ichimokuTenkan: '#74c0fc',
@@ -30,8 +31,8 @@ export const theme = {
   ichimokuSenkouA: '#51cf66',
   ichimokuSenkouB: '#ff8787',
   ichimokuChikou: '#b197fc',
-  ichimokuCloudBullish: 'rgba(81, 207, 102, 0.12)',
-  ichimokuCloudBearish: 'rgba(255, 135, 135, 0.12)',
+  ichimokuCloudBullish: 'rgba(81, 207, 102, 0.28)',
+  ichimokuCloudBearish: 'rgba(255, 135, 135, 0.22)',
 
   // Bollinger Bands
   bbUpper: '#339af0',

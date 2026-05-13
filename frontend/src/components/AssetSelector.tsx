@@ -8,7 +8,6 @@ interface AssetSelectorProps {
   isOpen: boolean;
   onClose: () => void;
   onSelect: (asset: Asset) => void;
-  watchlist: Asset[];
   onToggleWatchlist: (asset: Asset) => void;
   isInWatchlist: (symbol: string) => boolean;
 }
@@ -17,7 +16,6 @@ export default function AssetSelector({
   isOpen,
   onClose,
   onSelect,
-  watchlist,
   onToggleWatchlist,
   isInWatchlist,
 }: AssetSelectorProps) {

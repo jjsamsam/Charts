@@ -25,6 +25,7 @@ def calculate_indicators(points: List[SeriesPoint]) -> IndicatorData:
         ma5=_calc_sma(times, closes, 5),
         ma20=_calc_sma(times, closes, 20),
         ma60=_calc_sma(times, closes, 60),
+        ma120=_calc_sma(times, closes, 120),
         bollinger=_calc_bollinger(times, closes, 20, 2.0),
         ichimoku=_calc_ichimoku(times, highs, lows, closes),
     )

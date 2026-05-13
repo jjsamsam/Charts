@@ -57,8 +57,8 @@ export default function App() {
         true,
       );
       setSeriesData(data);
-    } catch (err: any) {
-      setError(err.message || '데이터를 불러오는데 실패했습니다.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : '데이터를 불러오는데 실패했습니다.');
       setSeriesData(null);
     } finally {
       setLoading(false);
@@ -202,7 +202,6 @@ export default function App() {
         isOpen={selectorOpen}
         onClose={() => setSelectorOpen(false)}
         onSelect={handleSelectAsset}
-        watchlist={watchlist}
         onToggleWatchlist={handleToggleWatchlist}
         isInWatchlist={isInWatchlist}
       />

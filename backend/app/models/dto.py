@@ -55,6 +55,7 @@ class IndicatorData(BaseModel):
     ma5: List[IndicatorPoint] = []
     ma20: List[IndicatorPoint] = []
     ma60: List[IndicatorPoint] = []
+    ma120: List[IndicatorPoint] = []
     ichimoku: List[IchimokuPoint] = []
     bollinger: List[BollingerPoint] = []
 

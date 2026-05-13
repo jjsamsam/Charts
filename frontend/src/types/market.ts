@@ -43,6 +43,7 @@ export interface IndicatorData {
   ma5: IndicatorPoint[];
   ma20: IndicatorPoint[];
   ma60: IndicatorPoint[];
+  ma120: IndicatorPoint[];
   ichimoku: IchimokuPoint[];
   bollinger: BollingerPoint[];
 }

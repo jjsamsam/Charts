@@ -7,7 +7,7 @@ interface IndicatorToggleProps {
 }
 
 const INDICATORS: { key: IndicatorToggle; label: string; colors: string[] }[] = [
-  { key: 'ma', label: 'MA', colors: [theme.ma5, theme.ma20, theme.ma60] },
+  { key: 'ma', label: 'MA', colors: [theme.ma5, theme.ma20, theme.ma60, theme.ma120] },
   { key: 'ichimoku', label: '일목', colors: [theme.ichimokuTenkan, theme.ichimokuKijun, theme.ichimokuSenkouA] },
   { key: 'bb', label: 'BB', colors: [theme.bbUpper, theme.bbMiddle, theme.bbLower] },
 ];

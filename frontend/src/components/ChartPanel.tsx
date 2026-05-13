@@ -10,6 +10,8 @@ import {
   type LineData,
   type AreaData,
   type Time,
+  type LineWidth,
+  type SeriesType,
   ColorType,
   LineStyle,
   CrosshairMode,
@@ -26,7 +28,7 @@ interface ChartPanelProps {
 export default function ChartPanel({ data, activeIndicators, isLoading }: ChartPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const seriesRefs = useRef<Map<string, ISeriesApi<any>>>(new Map());
+  const seriesRefs = useRef<Map<string, ISeriesApi<SeriesType>>>(new Map());
 
   const clearSeries = useCallback(() => {
     if (!chartRef.current) return;
@@ -75,6 +77,7 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
     });
 
     chartRef.current = chart;
+    const currentSeriesRefs = seriesRefs.current;
 
     const handleResize = () => {
       if (containerRef.current) {
@@ -87,123 +90,9 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
       window.removeEventListener('resize', handleResize);
       chart.remove();
       chartRef.current = null;
-      seriesRefs.current.clear();
+      currentSeriesRefs.clear();
     };
   }, []);
-
-  // Update data and indicators
-  useEffect(() => {
-    if (!chartRef.current || !data || !data.points.length) return;
-
-    clearSeries();
-    const chart = chartRef.current;
-
-    const isOHLC = data.points[0].open != null;
-
-    if (isOHLC) {
-      const indicators = data.indicators;
-
-      // ── Ichimoku Cloud (구름대) — rendered FIRST so it appears behind candles ──
-      if (activeIndicators.has('ichimoku') && indicators && indicators.ichimoku.length > 0) {
-        renderIchimokuCloud(chart, indicators.ichimoku);
-      }
-
-      // ── Bollinger Bands fill — rendered before candles ──
-      if (activeIndicators.has('bb') && indicators && indicators.bollinger.length > 0) {
-        renderBollingerFill(chart, indicators.bollinger);
-      }
-
-      // ── Candlestick series ──
-      const candleSeries = chart.addSeries(CandlestickSeries, {
-        upColor: theme.candleUp,
-        downColor: theme.candleDown,
-        wickUpColor: theme.candleUpWick,
-        wickDownColor: theme.candleDownWick,
-        borderVisible: false,
-      });
-
-      const candleData: CandlestickData<Time>[] = data.points
-        .filter((p) => p.open != null && p.close != null)
-        .map((p) => ({
-          time: p.time as Time,
-          open: p.open!,
-          high: p.high!,
-          low: p.low!,
-          close: p.close!,
-        }));
-
-      candleSeries.setData(candleData);
-      seriesRefs.current.set('candle', candleSeries);
-
-      // ── Indicators (lines on top of candles) ──
-      if (indicators) {
-        // Moving Averages
-        if (activeIndicators.has('ma')) {
-          addLineSeries(chart, 'ma5', indicators.ma5, theme.ma5, 1.5);
-          addLineSeries(chart, 'ma20', indicators.ma20, theme.ma20, 1.5);
-          addLineSeries(chart, 'ma60', indicators.ma60, theme.ma60, 1.5);
-        }
-
-        // Ichimoku lines (on top of cloud)
-        if (activeIndicators.has('ichimoku') && indicators.ichimoku.length > 0) {
-          addLineSeries(
-            chart, 'ichTenkan',
-            indicators.ichimoku.map((p) => ({ time: p.time, value: p.tenkan })),
-            theme.ichimokuTenkan, 1.5,
-          );
-          addLineSeries(
-            chart, 'ichKijun',
-            indicators.ichimoku.map((p) => ({ time: p.time, value: p.kijun })),
-            theme.ichimokuKijun, 1.5,
-          );
-          addLineSeries(
-            chart, 'ichChikou',
-            indicators.ichimoku.map((p) => ({ time: p.time, value: p.chikou })),
-            theme.ichimokuChikou, 1, LineStyle.Dotted,
-          );
-        }
-
-        // Bollinger Bands lines (on top of fill)
-        if (activeIndicators.has('bb') && indicators.bollinger.length > 0) {
-          addLineSeries(
-            chart, 'bbUpper',
-            indicators.bollinger.map((p) => ({ time: p.time, value: p.upper })),
-            theme.bbUpper, 1, LineStyle.Dashed,
-          );
-          addLineSeries(
-            chart, 'bbMiddle',
-            indicators.bollinger.map((p) => ({ time: p.time, value: p.middle })),
-            theme.bbMiddle, 1,
-          );
-          addLineSeries(
-            chart, 'bbLower',
-            indicators.bollinger.map((p) => ({ time: p.time, value: p.lower })),
-            theme.bbLower, 1, LineStyle.Dashed,
-          );
-        }
-      }
-    } else {
-      // ── Line chart (for FRED rates) ──
-      const lineSeries = chart.addSeries(LineSeries, {
-        color: theme.accentPrimary,
-        lineWidth: 2,
-        crosshairMarkerRadius: 4,
-        crosshairMarkerBackgroundColor: theme.accentPrimary,
-      });
-
-      const lineData: LineData<Time>[] = data.points
-        .filter((p) => p.close != null)
-        .map((p) => ({
-          time: p.time as Time,
-          value: p.close!,
-        }));
-
-      lineSeries.setData(lineData);
-      seriesRefs.current.set('line', lineSeries);
-    }
-
-    chart.timeScale().fitContent();
-  }, [data, activeIndicators, clearSeries]);
 
   /**
    * Render Ichimoku Cloud (구름대) using AreaSeries masking technique.
@@ -258,10 +147,10 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
 
     // Cloud top fill (colored area going down)
     const cloudTopSeries = chart.addSeries(AreaSeries, {
-      topColor: 'rgba(81, 207, 102, 0.18)',      // green tint
-      bottomColor: 'rgba(255, 135, 135, 0.05)',   // fades out
+      topColor: theme.ichimokuCloudBullish,
+      bottomColor: theme.ichimokuCloudBearish,
       lineColor: 'transparent',
-      lineWidth: 0,
+      lineWidth: 1,
       crosshairMarkerVisible: false,
       lastValueVisible: false,
       priceLineVisible: false,
@@ -274,7 +163,7 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
       topColor: theme.bg,        // opaque background at the top edge
       bottomColor: theme.bg,     // opaque background all the way down
       lineColor: 'transparent',
-      lineWidth: 0,
+      lineWidth: 1,
       crosshairMarkerVisible: false,
       lastValueVisible: false,
       priceLineVisible: false,
@@ -286,12 +175,12 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
     addLineSeries(
       chart, 'ichSenkouA',
       ichimoku.map((p) => ({ time: p.time, value: p.senkou_a })),
-      theme.ichimokuSenkouA, 1,
+      theme.ichimokuSenkouA, 2,
     );
     addLineSeries(
       chart, 'ichSenkouB',
       ichimoku.map((p) => ({ time: p.time, value: p.senkou_b })),
-      theme.ichimokuSenkouB, 1,
+      theme.ichimokuSenkouB, 2,
     );
   }
 
@@ -320,7 +209,7 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
       topColor: 'rgba(51, 154, 240, 0.12)',
       bottomColor: 'rgba(51, 154, 240, 0.03)',
       lineColor: 'transparent',
-      lineWidth: 0,
+      lineWidth: 1,
       crosshairMarkerVisible: false,
       lastValueVisible: false,
       priceLineVisible: false,
@@ -333,7 +222,7 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
       topColor: theme.bg,
       bottomColor: theme.bg,
       lineColor: 'transparent',
-      lineWidth: 0,
+      lineWidth: 1,
       crosshairMarkerVisible: false,
       lastValueVisible: false,
       priceLineVisible: false,
@@ -347,7 +236,7 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
     key: string,
     points: { time: string; value?: number | null }[],
     color: string,
-    lineWidth: number = 1,
+    lineWidth: LineWidth = 1,
     lineStyle: LineStyle = LineStyle.Solid,
   ) {
     const series = chart.addSeries(LineSeries, {
@@ -372,8 +261,143 @@ export default function ChartPanel({ data, activeIndicators, isLoading }: ChartP
     }
   }
 
+  // Update data and indicators
+  useEffect(() => {
+    if (!chartRef.current || !data || !data.points.length) return;
+
+    clearSeries();
+    const chart = chartRef.current;
+
+    const isOHLC = data.points[0].open != null;
+
+    if (isOHLC) {
+      const indicators = data.indicators;
+
+      // ── Ichimoku Cloud (구름대) — rendered FIRST so it appears behind candles ──
+      if (activeIndicators.has('ichimoku') && indicators && indicators.ichimoku.length > 0) {
+        renderIchimokuCloud(chart, indicators.ichimoku);
+      }
+
+      // ── Bollinger Bands fill — rendered before candles ──
+      if (activeIndicators.has('bb') && indicators && indicators.bollinger.length > 0) {
+        renderBollingerFill(chart, indicators.bollinger);
+      }
+
+      // ── Candlestick series ──
+      const candleSeries = chart.addSeries(CandlestickSeries, {
+        upColor: theme.candleUp,
+        downColor: theme.candleDown,
+        wickUpColor: theme.candleUpWick,
+        wickDownColor: theme.candleDownWick,
+        borderVisible: false,
+      });
+
+      const candleData: CandlestickData<Time>[] = data.points
+        .filter((p) => p.open != null && p.close != null)
+        .map((p) => ({
+          time: p.time as Time,
+          open: p.open!,
+          high: p.high!,
+          low: p.low!,
+          close: p.close!,
+        }));
+
+      candleSeries.setData(candleData);
+      seriesRefs.current.set('candle', candleSeries);
+
+      // ── Indicators (lines on top of candles) ──
+      if (indicators) {
+        // Moving Averages
+        if (activeIndicators.has('ma')) {
+          addLineSeries(chart, 'ma5', indicators.ma5, theme.ma5, 2);
+          addLineSeries(chart, 'ma20', indicators.ma20, theme.ma20, 2);
+          addLineSeries(chart, 'ma60', indicators.ma60, theme.ma60, 2);
+          addLineSeries(chart, 'ma120', indicators.ma120 ?? [], theme.ma120, 2);
+        }
+
+        // Ichimoku lines (on top of cloud)
+        if (activeIndicators.has('ichimoku') && indicators.ichimoku.length > 0) {
+          addLineSeries(
+            chart, 'ichTenkan',
+            indicators.ichimoku.map((p) => ({ time: p.time, value: p.tenkan })),
+            theme.ichimokuTenkan, 2,
+          );
+          addLineSeries(
+            chart, 'ichKijun',
+            indicators.ichimoku.map((p) => ({ time: p.time, value: p.kijun })),
+            theme.ichimokuKijun, 2,
+          );
+          addLineSeries(
+            chart, 'ichChikou',
+            indicators.ichimoku.map((p) => ({ time: p.time, value: p.chikou })),
+            theme.ichimokuChikou, 1, LineStyle.Dotted,
+          );
+        }
+
+        // Bollinger Bands lines (on top of fill)
+        if (activeIndicators.has('bb') && indicators.bollinger.length > 0) {
+          addLineSeries(
+            chart, 'bbUpper',
+            indicators.bollinger.map((p) => ({ time: p.time, value: p.upper })),
+            theme.bbUpper, 1, LineStyle.Dashed,
+          );
+          addLineSeries(
+            chart, 'bbMiddle',
+            indicators.bollinger.map((p) => ({ time: p.time, value: p.middle })),
+            theme.bbMiddle, 1,
+          );
+          addLineSeries(
+            chart, 'bbLower',
+            indicators.bollinger.map((p) => ({ time: p.time, value: p.lower })),
+            theme.bbLower, 1, LineStyle.Dashed,
+          );
+        }
+      }
+    } else {
+      // ── Line chart (for FRED rates) ──
+      const lineSeries = chart.addSeries(LineSeries, {
+        color: theme.accentPrimary,
+        lineWidth: 2,
+        crosshairMarkerRadius: 4,
+        crosshairMarkerBackgroundColor: theme.accentPrimary,
+      });
+
+      const lineData: LineData<Time>[] = data.points
+        .filter((p) => p.close != null)
+        .map((p) => ({
+          time: p.time as Time,
+          value: p.close!,
+        }));
+
+      lineSeries.setData(lineData);
+      seriesRefs.current.set('line', lineSeries);
+    }
+
+    chart.timeScale().fitContent();
+  }, [data, activeIndicators, clearSeries]);
+
   return (
     <div className="chart-panel" style={{ position: 'relative' }}>
+      {activeIndicators.has('ma') && (
+        <div className="chart-legend" aria-label="Moving average legend">
+          <span className="legend-item">
+            <span className="legend-line" style={{ backgroundColor: theme.ma5 }} />
+            MA 5
+          </span>
+          <span className="legend-item">
+            <span className="legend-line" style={{ backgroundColor: theme.ma20 }} />
+            MA 20
+          </span>
+          <span className="legend-item">
+            <span className="legend-line" style={{ backgroundColor: theme.ma60 }} />
+            MA 60
+          </span>
+          <span className="legend-item">
+            <span className="legend-line" style={{ backgroundColor: theme.ma120 }} />
+            MA 120
+          </span>
+        </div>
+      )}
       {isLoading && (
         <div className="chart-loading">
           <div className="spinner" />

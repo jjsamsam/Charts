@@ -168,6 +168,39 @@ body {
   height: 100%;
 }
 
+.chart-legend {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(136, 147, 167, 0.24);
+  border-radius: 6px;
+  background: rgba(15, 23, 36, 0.78);
+  backdrop-filter: blur(4px);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.legend-line {
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+}
+
 .chart-loading {
   position: absolute;
   top: 0;

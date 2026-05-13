@@ -51,6 +51,7 @@ def load_indicator_service():
         ma5: List[IndicatorPoint] = field(default_factory=list)
         ma20: List[IndicatorPoint] = field(default_factory=list)
         ma60: List[IndicatorPoint] = field(default_factory=list)
+        ma120: List[IndicatorPoint] = field(default_factory=list)
         ichimoku: List[IchimokuPoint] = field(default_factory=list)
         bollinger: List[BollingerPoint] = field(default_factory=list)
 
@@ -151,6 +152,7 @@ class IndicatorServiceTest(unittest.TestCase):
         self.assertEqual(len(indicator_data.ma5), 60)
         self.assertEqual(len(indicator_data.ma20), 60)
         self.assertEqual(len(indicator_data.ma60), 60)
+        self.assertEqual(len(indicator_data.ma120), 60)
         self.assertEqual(len(indicator_data.bollinger), 60)
         self.assertEqual(len(indicator_data.ichimoku), 60)
 
